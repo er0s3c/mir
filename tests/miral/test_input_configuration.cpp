@@ -614,6 +614,42 @@ TEST_F(TestLiveInputConfigurationAtStartup, horizontal_and_vertical_scroll_speed
     EXPECT_THAT(input_config.touchpad().hscroll_speed(), Eq(std::optional<double>{5}));
 }
 
+TEST_F(TestLiveInputConfigurationAtStartup, touchpad_click_mode_area_is_area_to_click)
+{
+    auto const config_path = std::filesystem::temp_directory_path() /
+        "mir-test-input-configuration-click-mode-area.settings";
+
+    config_store.do_transaction([&]
+    {
+        config_store.update_key({"touchpad", "click_mode"}, "area", config_path);
+    });
+
+    add_server_init(input_config);
+    start_server();
+
+    EXPECT_THAT(
+        input_config.touchpad().click_mode(),
+        Eq(std::optional<MirTouchpadClickMode>{mir_touchpad_click_mode_area_to_click}));
+}
+
+TEST_F(TestLiveInputConfigurationAtStartup, touchpad_click_mode_clickfinger_is_finger_count)
+{
+    auto const config_path = std::filesystem::temp_directory_path() /
+        "mir-test-input-configuration-click-mode-clickfinger.settings";
+
+    config_store.do_transaction([&]
+    {
+        config_store.update_key({"touchpad", "click_mode"}, "clickfinger", config_path);
+    });
+
+    add_server_init(input_config);
+    start_server();
+
+    EXPECT_THAT(
+        input_config.touchpad().click_mode(),
+        Eq(std::optional<MirTouchpadClickMode>{mir_touchpad_click_mode_finger_count}));
+}
+
 struct TestLiveKeyboardInputConfigurationAtStartup : miral::TestAccessibilityManager
 {
     mlc::BasicStore config_store;

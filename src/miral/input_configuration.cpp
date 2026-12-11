@@ -301,12 +301,12 @@ public:
                 else if (val == "area")
                 {
                     std::lock_guard lock{config_mutex};
-                    touchpad.click_mode(mir_touchpad_click_mode_finger_count);
+                    touchpad.click_mode(mir_touchpad_click_mode_area_to_click);
                 }
                 else if (val == "clickfinger")
                 {
                     std::lock_guard lock{config_mutex};
-                    touchpad.click_mode(mir_touchpad_click_mode_area_to_click);
+                    touchpad.click_mode(mir_touchpad_click_mode_finger_count);
                 }
                 else
                 {
