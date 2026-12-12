@@ -273,6 +273,13 @@ void mf::WlSurface::add_subsurface(WlSubsurface* child)
     }
 
     children.push_back(child);
+
+    // A new subsurface goes on top of the stack. If a reorder is pending, the pending
+    // order replaces children on the next commit, so the new child must be in it too.
+    if (pending_surface_order)
+    {
+        pending_surface_order->push_back(child);
+    }
 }
 
 void mf::WlSurface::remove_subsurface(WlSubsurface* child)
@@ -286,6 +293,12 @@ void mf::WlSurface::remove_subsurface(WlSubsurface* child)
             parent_z_index--;
         }
         children.erase(it);
+    }
+
+    // Don't leave a dangling pointer to be copied back into children on the next commit
+    if (pending_surface_order)
+    {
+        pending_surface_order->remove(child);
     }
 }
 
@@ -890,6 +903,9 @@ void mf::WlSurface::complete_commit(WlSurface* surf)
         surf->children.erase(parent_marker);
 
         surf->pending_surface_order = std::nullopt;
+
+        // The stacking of the subsurfaces' streams has changed, even if nothing else has
+        surf->pending.invalidate_surface_data();
     }
 
     // order is important

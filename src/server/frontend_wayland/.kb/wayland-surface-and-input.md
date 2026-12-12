@@ -14,7 +14,7 @@ IMPORTANT: Read the `.kb/agents.md` file.
 
 ## §2 - Subsurface order before role commit
 
-- [`complete_commit()`](../wl_surface.cpp) applies `pending_surface_order` (z-order only) before `role->commit()`. Stored on parent outside `WlSurfaceState`, so it applies on parent's next `wl_surface.commit` even if parent is a synchronized subsurface. Reordering alone does not call `invalidate_surface_data()`: a parent commit with no other refresh flag updates Wayland hit-testing (`children`) without pushing stream order to `scene::Surface`. [`remove_subsurface()`](../wl_surface.cpp) erases from `children` without pruning `pending_surface_order`.
+- [`complete_commit()`](../wl_surface.cpp) applies `pending_surface_order` (z-order only) before `role->commit()`. Stored on parent outside `WlSurfaceState`, so it applies on parent's next `wl_surface.commit` even if parent is a synchronized subsurface. Applying a pending order calls `invalidate_surface_data()`, so a parent commit that only restacks subsurfaces also pushes stream order to `scene::Surface`. [`add_subsurface()`](../wl_surface.cpp) and [`remove_subsurface()`](../wl_surface.cpp) add the child to, and remove it from, `pending_surface_order` as well as `children`.
 - Position/sync differ: [`WlSubsurface::set_position()`](../wl_subcompositor.cpp) writes child's `pending.offset` (applies only after a child commit, and parent apply if synchronized, unlike [`wl_subsurface.set_position`](../../../../wayland-protocols/wayland.xml)). `set_desync()` clears `synchronized_` without flushing `cached_state`; `parent_has_committed()` stops recursion at an intermediate synchronized subsurface lacking `cached_state`; `total_offset()` adds only immediate parent's `offset()`.
 
 
