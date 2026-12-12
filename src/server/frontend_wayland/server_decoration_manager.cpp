@@ -109,7 +109,7 @@ private:
     static auto to_mode(DecorationStrategy::DecorationsType type)
         -> uint32_t;
 
-    WlSurface* surface_;
+    wayland::Weak<WlSurface> const surface_;
     wl_resource* const surface_resource_;
     std::shared_ptr<DecorationStrategy> const decoration_strategy_;
     std::shared_ptr<SurfacesWithDecorations> bookkeeping_;
@@ -234,7 +234,7 @@ ServerSurfaceDecoration::ServerSurfaceDecoration(
     std::shared_ptr<DecorationStrategy> strategy,
     std::shared_ptr<SurfacesWithDecorations> bookkeeping)
     : wayland::ServerDecoration{id, Version<1>()},
-      surface_{surface},
+      surface_{wayland::make_weak(surface)},
       surface_resource_{surface_resource},
       decoration_strategy_{std::move(strategy)},
       bookkeeping_{std::move(bookkeeping)},
@@ -247,7 +247,7 @@ ServerSurfaceDecoration::ServerSurfaceDecoration(
     shell::SurfaceSpecification spec;
     spec.server_side_decorated =
         current_mode_ == wayland::ServerDecoration::Mode::Server;
-    surface_->update_surface_spec(spec);
+    surface_.value().update_surface_spec(spec);
     send_mode_event(current_mode_);
 }
 
@@ -314,13 +314,22 @@ auto ServerSurfaceDecoration::to_decorations_type(uint32_t mode) const
 void ServerSurfaceDecoration::request_mode(uint32_t mode)
 {
     auto const requested_type = to_decorations_type(mode);
-    auto const requested_mode = to_mode(requested_type);
 
-    shell::SurfaceSpecification spec;
-    spec.server_side_decorated =
-        requested_mode == wayland::ServerDecoration::Mode::Server;
+    // Echo "None" back as "None": it asks for no decorations at all, which we honour
+    // the same way as client-side decorations (the server draws none).
+    auto const requested_mode = mode == wayland::ServerDecoration::Mode::None
+        ? wayland::ServerDecoration::Mode::None
+        : to_mode(requested_type);
 
-    surface_->update_surface_spec(spec);
+    // The wl_surface may already have been destroyed while this object lives on
+    if (surface_)
+    {
+        shell::SurfaceSpecification spec;
+        spec.server_side_decorated =
+            requested_mode == wayland::ServerDecoration::Mode::Server;
+
+        surface_.value().update_surface_spec(spec);
+    }
 
     current_mode_ = requested_mode;
     send_mode_event(current_mode_);
